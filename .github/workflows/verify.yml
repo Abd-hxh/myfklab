@@ -1,0 +1,44 @@
+name: Verify MyFKLab
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
+          MARIADB_ROOT_HOST: "%"
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=12
+    env:
+      APP_ENV: development
+      DB_HOST: 127.0.0.1
+      DB_NAME: myfklab_test
+      DB_USER: root
+      DB_PASS: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: pdo_mysql, fileinfo
+      - name: Lint and import the disposable schema
+        run: |
+          find app bin public -name '*.php' -print0 | xargs -0 -n1 php -l
+          sed 's/myfklab/myfklab_test/g' database/schema.sql | mysql --protocol=tcp -h 127.0.0.1 -u root
+          sed 's/myfklab/myfklab_test/g' database/seed.sql | mysql --protocol=tcp -h 127.0.0.1 -u root
+          node --check public/assets/app.js
+      - name: Seed demo data and check the sign-in page
+        shell: bash
+        run: |
+          set -eu
+          php bin/demo.php > /dev/null
+          php -S 127.0.0.1:8080 -t public > "$RUNNER_TEMP/myfklab-http.log" 2>&1 &
+          curl --fail --silent --show-error --retry 10 --retry-connrefused \
+            'http://127.0.0.1:8080/?p=login' > "$RUNNER_TEMP/myfklab-login.html"
+          grep -q 'name="password"' "$RUNNER_TEMP/myfklab-login.html"

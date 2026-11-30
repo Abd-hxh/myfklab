@@ -1,0 +1,4 @@
+.env
+/storage/
+/public/assets/vendor/
+/node_modules/

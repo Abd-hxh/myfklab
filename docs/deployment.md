@@ -1,0 +1,6 @@
+# Deployment
+Serve public/ as the sole Apache DocumentRoot, or use the development Alias in README for XAMPP. Use PHP 8.2+, PDO MySQL and fileinfo with InnoDB and enforced CHECK constraints (MariaDB 10.4+ or MySQL 8.0.16+). Set the application account grants on one database only. Import schema with a separate provisioning account.
+
+For shared hosting set APP_ENV=production, use TLS, disable display_errors, and use an empty production database without demo identities or sample transactions. Provide administrator access through a local administrative provisioning process using password_hash. Keep .env, bin, tests and storage outside the web root. Set PRIVATE_STORAGE to an absolute non-public directory if needed and grant the web process read/write access. Use a private backup for both database and uploaded files. Cache pinned dependencies before offline use. Schedule bin/maintain.php locally for historical lifecycle updates. An Apache Alias marked Require local is appropriate only for the local demonstration.
+
+Before rollout validate each role with the checklist, confirm institutional operating hours, fine policy, eligibility review and restriction settings, test restores, and verify camera access on the actual demonstration device.
